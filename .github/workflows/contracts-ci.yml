@@ -21,33 +21,29 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# A newer push to the same branch or PR cancels the older, still-running build.
+concurrency:
+  group: contracts-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     name: Build and Test Contracts
-    runs-on: macos-latest
-    
+    runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: stable
           components: rustfmt, clippy
-          
+
       - name: Install WASM target
         run: rustup target add wasm32v1-none
-        
-      - name: Install Stellar CLI
-        run: |
-          if ! command -v brew &> /dev/null; then
-            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-            echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> $GITHUB_ENV
-          fi
-          brew install stellar-cli
-          stellar --version
-          
+
       - name: Rust Cache
         uses: Swatinem/rust-cache@v2
         with:
@@ -101,21 +97,20 @@ jobs:
 
   security-audit:
     name: Security Audit
-    runs-on: macos-latest
-    
+    runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-        
-      - name: Install cargo-audit
-        run: cargo install cargo-audit || true
 
-      - name: Install cargo-deny
-        run: cargo install --locked cargo-deny || cargo install cargo-deny || true
-        
+      - name: Install cargo-audit and cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit,cargo-deny
+
       - name: Cache cargo registry
         uses: actions/cache@v4
         with:
@@ -141,19 +136,21 @@ jobs:
 
   code-coverage:
     name: Code Coverage
-    runs-on: macos-latest
-    
+    runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           components: llvm-tools-preview
-          
+
       - name: Install cargo-llvm-cov
-        run: cargo install cargo-llvm-cov
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
         
       - name: Cache cargo registry
         uses: actions/cache@v4
