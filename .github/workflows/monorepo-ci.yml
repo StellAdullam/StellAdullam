@@ -2,18 +2,18 @@ name: Monorepo - Quality and Security CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main]
     paths:
       - 'apps/**'
       - '.github/workflows/monorepo-ci.yml'
   pull_request:
-    branches: [ main, develop ]
+    branches: [main]
     paths:
       - 'apps/**'
       - '.github/workflows/monorepo-ci.yml'
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
   BUN_VERSION: '1.x'
 
 jobs:

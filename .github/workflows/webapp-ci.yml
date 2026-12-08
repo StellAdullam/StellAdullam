@@ -2,18 +2,18 @@ name: WebApp - Quality and Security CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - "apps/webapp/**"
       - ".github/workflows/webapp-ci.yml"
   pull_request:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - "apps/webapp/**"
       - ".github/workflows/webapp-ci.yml"
 
 env:
-  NODE_VERSION: "20"
+  NODE_VERSION: "22"
 
 jobs:
   build-and-test:

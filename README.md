@@ -21,7 +21,8 @@
   <a href="#features">Features</a> •
   <a href="#getting-started">Getting Started</a> •
   <a href="#frontend-deployment">Frontend Deployment</a> •
-  <a href="#changelog--300-improvements">Changelog</a> •
+  <a href="#project-status">Status & Roadmap</a> •
+  <a href="#-stellar-drips-wave--community-contributions">Contribute</a> •
   <a href="#governance--security">Governance</a>
 </p>
 
@@ -63,7 +64,7 @@ All smart contracts are compiled to `wasm32v1-none`, deployed, and initialized o
 
 ## Overview
 
-**StellAdullam** is a production-grade decentralized finance protocol and spatial asset engine purpose-built on the **Stellar blockchain** and **Soroban smart contracts**.
+**StellAdullam** is an open-source decentralized finance protocol and spatial asset engine built on the **Stellar blockchain** and **Soroban smart contracts**. It currently runs on Stellar Testnet (see [Project Status](#project-status)).
 
 Real estate represents over \$330 trillion in global wealth but suffers from crippling illiquidity, multi-week transaction friction, opaque title registries, and restrictive financing barriers. Concurrently, DeFi protocols are oversaturated with volatile, speculative governance tokens that introduce systemic liquidation cascade risks.
 
@@ -205,7 +206,8 @@ Both frontend applications are fully production-optimized Next.js 16 suites equi
 - **Output Directory**: `.next`
 - **Environment Variables**:
   ```env
-  NEXT_PUBLIC_API_URL=https://api.stelladullam.com
+  # Optional. Set this once the backend API is hosted; leave unset to use on-chain data only.
+  # NEXT_PUBLIC_API_URL=https://your-api-host.example.com
   NEXT_PUBLIC_STELLAR_NETWORK=testnet
   NEXT_PUBLIC_SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
   NEXT_PUBLIC_USE_MOCK=false
@@ -256,7 +258,7 @@ docker compose -f docker-compose.dev.yml up -d
 # 5. Execute database schema migrations
 cd apps/api && bun run db:migrate && cd ../..
 
-# 6. Start full full-stack development environment concurrently
+# 6. Start the webapp, API and Land app together
 bun run dev
 ```
 
@@ -270,30 +272,50 @@ bun run dev
 
 ---
 
-## Changelog & 300 Improvements
+## Project Status
 
-For the production release of StellAdullam, the protocol implemented **300 production-ready atomic improvements** across 5 core domains:
+StellAdullam is in **active development on Stellar Testnet**. It is not audited and must not be used with real funds.
 
-- **Smart Contracts (60 Actions)**: Added continuous dividend distribution, bad-debt socialized backstops, reentrancy guards, storage footprint optimization, and dynamic interest curve math.
-- **Backend & Indexer (60 Actions)**: Implemented autonomous liquidation worker, IPFS CIDv1 validation, SQL sanitization, sliding-window rate limiters, Horizon RPC failover, and transaction fee sponsorship.
-- **WebApp Portal (60 Actions)**: Created health factor simulation gauge, 3-year APY compounding forecast calculator, 3D parcel viewer, priority fee selector, and privacy mask toggle.
-- **StellAdullam Land (60 Actions)**: Built 400-parcel density heatmap, district territory atmosphere overlay, Web Audio sound engine, coordinate jump bar, and upgrade particle physics.
-- **Shared Codebase & CI (60 Actions)**: Added comprehensive Zod validation schemas, 4,500+ assertion fuzz testing suites, fixed GitHub Actions CI runners, and standardized open-source governance.
+| Component | Status | Notes |
+| :--- | :--- | :--- |
+| Soroban contracts (`apps/contracts`) | ✅ Deployed to Testnet | Five contracts, IDs listed above. Unit tests run in CI on every push. |
+| WebApp (`apps/webapp`) | ✅ Live on Vercel | Reads on-chain state from Testnet. Features that need the backend API only work when you run the API locally. |
+| StellAdullam Land (`apps/stelladullam-land`) | ✅ Live on Vercel | Talks to the game contracts directly through Soroban RPC. |
+| Backend API (`apps/api`) | 🛠️ Local only | Not publicly hosted yet. Run it with Docker Compose (see [Getting Started](#getting-started)). |
+| Shared SDK (`apps/shared`) | ✅ Used by all apps | Built before every frontend build. |
+| Mainnet | ❌ Not planned until an external audit | See [SECURITY.md](SECURITY.md). |
 
-*Review the complete release breakdown in [CHANGELOG.md](CHANGELOG.md).*
+### Roadmap
+
+The near-term roadmap lives in [GitHub Issues](https://github.com/StellAdullam/StellAdullam/issues). The main open themes:
+
+- **Oracles**: SEP-40 price feeds with stale-price checks in `defi-rwa` ([#11](https://github.com/StellAdullam/StellAdullam/issues/11)).
+- **Liquidations**: a keeper daemon with fee bumps ([#15](https://github.com/StellAdullam/StellAdullam/issues/15)) and health-factor webhooks ([#20](https://github.com/StellAdullam/StellAdullam/issues/20)).
+- **Testing**: property-based fuzz tests for LTV and interest-rate math ([#21](https://github.com/StellAdullam/StellAdullam/issues/21)) and insurance-pool coverage tests ([#16](https://github.com/StellAdullam/StellAdullam/issues/16)).
+- **Frontend**: canvas accessibility ([#18](https://github.com/StellAdullam/StellAdullam/issues/18)), trustline status ([#17](https://github.com/StellAdullam/StellAdullam/issues/17)) and transaction previews ([#13](https://github.com/StellAdullam/StellAdullam/issues/13)).
+
+Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 ## 🌊 Stellar Drips Wave & Community Contributions
 
-StellAdullam participates actively in the **Stellar Drips Wave** ecosystem initiative to reward open-source builders. 
+StellAdullam takes part in the **Stellar Drips Wave** program, which rewards open-source contributors.
 
-We welcome contributors across:
-- **Soroban Smart Contracts**: Rust optimizations, invariant fuzz testing, and oracle integrations.
-- **Frontend & Web3 UI**: Simulation tooling, accessibility, and wallet interoperability.
-- **Data Engineering & Indexing**: Keeper automation, webhook events, and Horizon pipeline resilience.
+**How to contribute in a Wave:**
 
-To get started, explore active contributor issues tagged with [`drips-wave`](https://github.com/StellAdullam/StellAdullam/issues?q=is%3Aissue+is%3Aopen+label%3Adrips-wave) in our [GitHub Issues](https://github.com/StellAdullam/StellAdullam/issues). Detailed contribution workflows are documented in [CONTRIBUTING.md](CONTRIBUTING.md).
+1. Pick an open issue labelled [`drips-wave`](https://github.com/StellAdullam/StellAdullam/issues?q=is%3Aissue+is%3Aopen+label%3Adrips-wave). Issues labelled [`good first issue`](https://github.com/StellAdullam/StellAdullam/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) are scoped for newcomers.
+2. Comment on the issue to ask for it to be assigned to you before you start, so two people don't work on the same thing.
+3. Fork, branch from `main`, and open a pull request that links the issue (`Closes #<number>`).
+4. Make sure CI passes. For first-time contributors, a maintainer has to approve the workflow run before CI starts.
+
+**What maintainers commit to:**
+
+- A first response on new pull requests and issue comments within **72 hours** during an active Wave.
+- A clear decision on each pull request: merge, request specific changes, or close with a reason.
+- Keeping issue descriptions accurate, with acceptance criteria a reviewer can check.
+
+The full workflow, code standards and PR checklist are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

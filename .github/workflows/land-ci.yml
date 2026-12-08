@@ -2,12 +2,12 @@ name: StellAdullam Land - Quality CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - "apps/stelladullam-land/**"
       - ".github/workflows/land-ci.yml"
   pull_request:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - "apps/stelladullam-land/**"
       - ".github/workflows/land-ci.yml"
