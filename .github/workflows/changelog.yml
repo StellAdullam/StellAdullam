@@ -20,7 +20,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -34,7 +34,7 @@ jobs:
           fi
 
       - name: Generate changelog with git-cliff
-        uses: orhun/git-cliff-action@v3
+        uses: orhun/git-cliff-action@v4
         id: cliff
         with:
           config: cliff.toml
@@ -44,14 +44,14 @@ jobs:
           GITHUB_REPO: ${{ github.repository }}
 
       - name: Commit updated CHANGELOG.md
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@v6
         with:
           commit_message: "chore(changelog): update for ${{ steps.version.outputs.tag }} [skip ci]"
           file_pattern: CHANGELOG.md
           branch: main
 
       - name: Attach changelog to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         if: github.event_name == 'push'
         with:
           tag_name: ${{ steps.version.outputs.tag }}
