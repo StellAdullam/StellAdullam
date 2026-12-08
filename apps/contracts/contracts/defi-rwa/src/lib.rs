@@ -272,6 +272,19 @@ impl PropertyTokenContract {
         if PoolStorage::exists(&env, &pool_id) {
             panic!("pool already exists");
         }
+        if collateral_factor <= 0
+            || collateral_factor > liquidation_threshold
+            || liquidation_threshold >= PRECISION
+        {
+            panic!("Invalid collateral factor or liquidation threshold");
+        }
+        if liquidation_penalty < 0
+            || liquidation_threshold
+                .checked_add(liquidation_penalty)
+                .map_or(true, |sum| sum > PRECISION)
+        {
+            panic!("Invalid liquidation penalty");
+        }
 
         let pool = LendingPool {
             id: pool_id.clone(),
@@ -425,15 +438,19 @@ impl PropertyTokenContract {
         let collateral_value = (collateral_price * collateral_amount) / PRECISION;
 
         let debt_value = amount;
+        let max_borrow = collateral_value
+            .checked_mul(pool.collateral_factor)
+            .expect("Max borrow calculation overflow")
+            / PRECISION;
+        if debt_value > max_borrow {
+            panic!("Exceeds collateral factor");
+        }
+
         let health_factor = PositionStorage::calculate_health_factor(
             collateral_value,
             debt_value,
             pool.liquidation_threshold,
         );
-        let min_health_factor = (15 * PRECISION) / 10;
-        if health_factor < min_health_factor {
-            panic!("Health factor too low");
-        }
 
         let collateral_token = token::Client::new(&env, &collateral_asset);
         collateral_token.transfer(

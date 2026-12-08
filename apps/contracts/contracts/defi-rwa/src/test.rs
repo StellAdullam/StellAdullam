@@ -1104,7 +1104,7 @@ fn test_borrow_with_sufficient_collateral() {
 }
 
 #[test]
-#[should_panic(expected = "Health factor too low")]
+#[should_panic(expected = "Exceeds collateral factor")]
 fn test_borrow_with_insufficient_collateral() {
     use soroban_sdk::token::StellarAssetClient;
 
@@ -3163,5 +3163,207 @@ fn test_property_index_grows_faster_with_higher_rate() {
     assert!(
         index_high > index_low,
         "Higher borrow rate should produce higher interest index"
+    );
+}
+
+// ─── Collateral Factor LTV Cap & Pool Parameter Validation (#31) ───
+
+fn setup_borrow_env(
+    collateral_factor: i128,
+    liquidation_threshold: i128,
+) -> (Env, Address, Address, Address, Address, String) {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let admin = Address::generate(&env);
+    let contract_id = env.register(PropertyTokenContract, (&admin,));
+    let oracle_id = env.register(MockOracleContract, ());
+    let borrower = Address::generate(&env);
+
+    let usdc_admin = Address::generate(&env);
+    let usdc_contract = env.register_stellar_asset_contract_v2(usdc_admin);
+    let usdc_token = StellarAssetClient::new(&env, &usdc_contract.address());
+
+    let xlm_admin = Address::generate(&env);
+    let xlm_contract = env.register_stellar_asset_contract_v2(xlm_admin);
+    let xlm_token = StellarAssetClient::new(&env, &xlm_contract.address());
+
+    let pool_id = String::from_str(&env, "LTV-POOL");
+    let client = PropertyTokenContractClient::new(&env, &contract_id);
+    client.create_pool(
+        &admin,
+        &pool_id,
+        &String::from_str(&env, "LTV Pool"),
+        &String::from_str(&env, "USDC"),
+        &usdc_contract.address(),
+        &collateral_factor,
+        &liquidation_threshold,
+        &50_000_000_000_000_000_i128,
+        &1000_u32,
+    );
+
+    env.as_contract(&contract_id, || {
+        PoolStorage::set_total_deposits(&env, &pool_id, 10_000_000_000);
+        PriceOracle::set_oracle_address(&env, &oracle_id);
+    });
+    env.as_contract(&oracle_id, || {
+        MockOracleContract::set_price(
+            env.clone(),
+            xlm_contract.address().clone(),
+            PRECISION,
+            env.ledger().timestamp(),
+        );
+    });
+
+    xlm_token.mint(&borrower, &10_000_000_000);
+    usdc_token.mint(&contract_id, &10_000_000_000);
+
+    (
+        env,
+        contract_id,
+        borrower,
+        xlm_contract.address(),
+        usdc_contract.address(),
+        pool_id,
+    )
+}
+
+#[test]
+fn test_borrow_at_exact_collateral_factor_limit_succeeds() {
+    let (env, contract_id, borrower, collateral_asset, _usdc, pool_id) =
+        setup_borrow_env(750_000_000_000_000_000, 800_000_000_000_000_000);
+    let client = PropertyTokenContractClient::new(&env, &contract_id);
+
+    // Collateral: 1,000 units @ $1.00 = 1,000; 75% collateral factor => max borrow = 750
+    let collateral_amount = 1_000_000_000_i128;
+    let exact_max_borrow = 750_000_000_i128;
+    let pos = client.borrow(
+        &borrower,
+        &pool_id,
+        &exact_max_borrow,
+        &collateral_asset,
+        &collateral_amount,
+    );
+    assert_eq!(pos.principal, exact_max_borrow);
+    assert_eq!(pos.collateral_amount, collateral_amount);
+}
+
+#[test]
+#[should_panic(expected = "Exceeds collateral factor")]
+fn test_borrow_one_stroop_above_collateral_factor_fails() {
+    let (env, contract_id, borrower, collateral_asset, _usdc, pool_id) =
+        setup_borrow_env(750_000_000_000_000_000, 800_000_000_000_000_000);
+    let client = PropertyTokenContractClient::new(&env, &contract_id);
+
+    let collateral_amount = 1_000_000_000_i128;
+    let over_by_one_stroop = 750_000_001_i128;
+    client.borrow(
+        &borrower,
+        &pool_id,
+        &over_by_one_stroop,
+        &collateral_asset,
+        &collateral_amount,
+    );
+}
+
+#[test]
+#[should_panic(expected = "Invalid collateral factor or liquidation threshold")]
+fn test_create_pool_rejects_zero_collateral_factor() {
+    let s = setup();
+    s.contract_client.create_pool(
+        &s.admin,
+        &String::from_str(&s.env, "BAD-CF-ZERO"),
+        &String::from_str(&s.env, "Bad Pool"),
+        &String::from_str(&s.env, "USDC"),
+        &s.token_address,
+        &0_i128,
+        &800_000_000_000_000_000_i128,
+        &50_000_000_000_000_000_i128,
+        &1000_u32,
+    );
+}
+
+#[test]
+#[should_panic(expected = "Invalid collateral factor or liquidation threshold")]
+fn test_create_pool_rejects_negative_collateral_factor() {
+    let s = setup();
+    s.contract_client.create_pool(
+        &s.admin,
+        &String::from_str(&s.env, "BAD-CF-NEG"),
+        &String::from_str(&s.env, "Bad Pool"),
+        &String::from_str(&s.env, "USDC"),
+        &s.token_address,
+        &-1_i128,
+        &800_000_000_000_000_000_i128,
+        &50_000_000_000_000_000_i128,
+        &1000_u32,
+    );
+}
+
+#[test]
+#[should_panic(expected = "Invalid collateral factor or liquidation threshold")]
+fn test_create_pool_rejects_collateral_factor_above_liquidation_threshold() {
+    let s = setup();
+    s.contract_client.create_pool(
+        &s.admin,
+        &String::from_str(&s.env, "BAD-CF-GT-LT"),
+        &String::from_str(&s.env, "Bad Pool"),
+        &String::from_str(&s.env, "USDC"),
+        &s.token_address,
+        &850_000_000_000_000_000_i128,
+        &800_000_000_000_000_000_i128,
+        &50_000_000_000_000_000_i128,
+        &1000_u32,
+    );
+}
+
+#[test]
+#[should_panic(expected = "Invalid collateral factor or liquidation threshold")]
+fn test_create_pool_rejects_liquidation_threshold_at_precision() {
+    let s = setup();
+    s.contract_client.create_pool(
+        &s.admin,
+        &String::from_str(&s.env, "BAD-LT-EQ-1"),
+        &String::from_str(&s.env, "Bad Pool"),
+        &String::from_str(&s.env, "USDC"),
+        &s.token_address,
+        &750_000_000_000_000_000_i128,
+        &PRECISION,
+        &0_i128,
+        &1000_u32,
+    );
+}
+
+#[test]
+#[should_panic(expected = "Invalid liquidation penalty")]
+fn test_create_pool_rejects_negative_liquidation_penalty() {
+    let s = setup();
+    s.contract_client.create_pool(
+        &s.admin,
+        &String::from_str(&s.env, "BAD-PEN-NEG"),
+        &String::from_str(&s.env, "Bad Pool"),
+        &String::from_str(&s.env, "USDC"),
+        &s.token_address,
+        &750_000_000_000_000_000_i128,
+        &800_000_000_000_000_000_i128,
+        &-1_i128,
+        &1000_u32,
+    );
+}
+
+#[test]
+#[should_panic(expected = "Invalid liquidation penalty")]
+fn test_create_pool_rejects_threshold_plus_penalty_above_precision() {
+    let s = setup();
+    s.contract_client.create_pool(
+        &s.admin,
+        &String::from_str(&s.env, "BAD-LT-PLUS-PEN"),
+        &String::from_str(&s.env, "Bad Pool"),
+        &String::from_str(&s.env, "USDC"),
+        &s.token_address,
+        &750_000_000_000_000_000_i128,
+        &900_000_000_000_000_000_i128,
+        &150_000_000_000_000_000_i128,
+        &1000_u32,
     );
 }
