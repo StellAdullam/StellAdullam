@@ -11,31 +11,31 @@
     "test": "bun test"
   },
   "dependencies": {
-    "next": "16.1.7",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "@stellar/stellar-sdk": "^13.3.0",
     "@stelladullam/shared": "workspace:*",
     "clsx": "^2.1.1",
     "framer-motion": "^11.18.2",
     "lucide-react": "^0.468.0",
-    "react-hook-form": "^7.71.1",
+    "react-hook-form": "^7.92.0",
     "zod": "^3.25.76",
     "@hookform/resolvers": "^3.10.0",
     "@creit.tech/stellar-wallets-kit": "^1.9.5",
-    "zustand": "^5.0.11"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.1.18",
-    "@testing-library/dom": "^10.4.1",
-    "@testing-library/react": "^16.3.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/jest": "^30.0.0",
     "@types/node": "^25.2.0",
-    "@types/react": "^19.2.11",
-    "@types/react-dom": "^19.2.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "bun-types": "latest",
     "eslint": "^9.39.2",
-    "eslint-config-next": "16.1.7",
+    "eslint-config-next": "16.5.0",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3"
   }
