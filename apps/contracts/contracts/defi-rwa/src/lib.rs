@@ -613,6 +613,11 @@ impl PropertyTokenContract {
         PoolStorage::get_total_borrows(&env, &pool_id)
     }
 
+    /// Returns the accumulated socialized insurance reserve balance for a pool.
+    pub fn get_insurance_reserves(env: Env, pool_id: String) -> i128 {
+        PoolStorage::get_reserves(&env, &pool_id)
+    }
+
     /// Returns the net protocol liquidity reserves for a given pool (deposits - borrows).
     pub fn get_total_reserves(env: Env, pool_id: String) -> i128 {
         let deposits = PoolStorage::get_total_deposits(&env, &pool_id);
@@ -698,9 +703,27 @@ impl PropertyTokenContract {
             panic!("No outstanding debt to liquidate");
         }
 
-        // Liquidator repays total debt
+        // Compute collateral market value; if underwater (proceeds < total_debt),
+        // draw from the pool's socialized insurance reserve to absorb the deficit.
+        let collateral_price = PriceOracle::get_price(&env, &position.collateral_asset);
+        let collateral_value = (collateral_price * position.collateral_amount) / PRECISION;
+        let deficit = if collateral_value < total_debt {
+            total_debt - collateral_value
+        } else {
+            0
+        };
+        let (absorbed_deficit, _uncovered) = PoolStorage::absorb_deficit(&env, &pool_id, deficit);
+        let liquidator_repayment = total_debt.saturating_sub(absorbed_deficit);
+
+        // Liquidator repays the remaining debt not covered by the insurance reserve
         let pool_token = token::Client::new(&env, &pool.asset_address);
-        pool_token.transfer(&liquidator, &env.current_contract_address(), &total_debt);
+        if liquidator_repayment > 0 {
+            pool_token.transfer(
+                &liquidator,
+                &env.current_contract_address(),
+                &liquidator_repayment,
+            );
+        }
 
         // Seize collateral and transfer to liquidator
         let collateral_token = token::Client::new(&env, &position.collateral_asset);
