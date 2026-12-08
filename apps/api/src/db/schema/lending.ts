@@ -56,6 +56,28 @@ export const borrowPositions = pgTable('borrow_positions', {
   lastAccrualAt: timestamp('last_accrual_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+
+export const liquidationEvents = pgTable('liquidation_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  positionId: uuid('position_id')
+    .notNull()
+    .references(() => borrowPositions.id),
+  poolId: uuid('pool_id')
+    .notNull()
+    .references(() => lendingPools.id),
+  borrowerId: uuid('borrower_id')
+    .notNull()
+    .references(() => users.id),
+  txHash: varchar('tx_hash', { length: 128 }).notNull(),
+  healthFactor: decimal('health_factor', { precision: 10, scale: 4 }).notNull(),
+  debtRepaid: decimal('debt_repaid', { precision: 20, scale: 7 }).notNull(),
+  collateralSeized: decimal('collateral_seized', { precision: 20, scale: 7 }).notNull(),
+  profitUsd: decimal('profit_usd', { precision: 20, scale: 7 }).notNull(),
+  feeBumped: boolean('fee_bumped').notNull().default(false),
+  feePaidStroops: integer('fee_paid_stroops').notNull().default(100),
+  executedAt: timestamp('executed_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const lendingPoolsRelations = relations(lendingPools, ({ many }) => ({
   depositPositions: many(depositPositions),
   borrowPositions: many(borrowPositions),
@@ -90,3 +112,5 @@ export type DepositPosition = typeof depositPositions.$inferSelect;
 export type NewDepositPosition = typeof depositPositions.$inferInsert;
 export type BorrowPosition = typeof borrowPositions.$inferSelect;
 export type NewBorrowPosition = typeof borrowPositions.$inferInsert;
+export type LiquidationEvent = typeof liquidationEvents.$inferSelect;
+export type NewLiquidationEvent = typeof liquidationEvents.$inferInsert;
