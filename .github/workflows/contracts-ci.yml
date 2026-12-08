@@ -2,12 +2,12 @@ name: Smart Contracts CI/CD
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main]
     paths:
       - 'apps/contracts/**'
       - '.github/workflows/contracts-ci.yml'
   pull_request:
-    branches: [ main, develop ]
+    branches: [main]
     paths:
       - 'apps/contracts/**'
       - '.github/workflows/contracts-ci.yml'

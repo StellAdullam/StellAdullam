@@ -35,13 +35,13 @@ All contributors are expected to interact with respect and professionalism. Hara
 
 **StellAdullam does not accept direct pushes to the main repository.** Every contribution - regardless of size - must go through a personal fork and a pull request.
 
-This is not a bureaucratic formality. The fork-based workflow gives maintainers visibility into every change, ensures CI runs against all contributions, and keeps the `main` and `develop` branches always in a deployable state.
+This is not a bureaucratic formality. The fork-based workflow gives maintainers visibility into every change, ensures CI runs against all contributions, and keeps the `main` branch always in a deployable state.
 
 **The rules:**
 
 - You must fork the repository to your personal GitHub account.
 - All work is done on a branch inside your fork.
-- You open a pull request from your fork's branch into `stelladullam/stelladullam:develop`.
+- You open a pull request from your fork's branch into `StellAdullam/StellAdullam:main`.
 - You never push directly to `stelladullam/stelladullam` on any branch.
 
 If you have been granted write access to the repository for maintenance purposes, the fork rule still applies to feature and fix work.
@@ -52,7 +52,7 @@ If you have been granted write access to the repository for maintenance purposes
 
 ### 1. Fork the repository
 
-Click the **Fork** button on the [stelladullam/stelladullam](https://github.com/stelladullam/stelladullam) GitHub page. This creates a copy of the repository under your account (`github.com/<your-username>/StellAdullam`).
+Click the **Fork** button on the [StellAdullam/StellAdullam](https://github.com/StellAdullam/StellAdullam) GitHub page. This creates a copy of the repository under your account (`github.com/<your-username>/StellAdullam`).
 
 ### 2. Clone your fork locally
 
@@ -66,7 +66,7 @@ cd StellAdullam
 This is critical. The `upstream` remote points to the original repository. You will use it to pull in changes from the main project without going through your fork.
 
 ```bash
-git remote add upstream https://github.com/stelladullam/stelladullam.git
+git remote add upstream https://github.com/StellAdullam/StellAdullam.git
 ```
 
 Verify your remotes are configured correctly:
@@ -75,8 +75,8 @@ Verify your remotes are configured correctly:
 git remote -v
 # origin    https://github.com/<your-username>/StellAdullam.git (fetch)
 # origin    https://github.com/<your-username>/StellAdullam.git (push)
-# upstream  https://github.com/stelladullam/stelladullam.git (fetch)
-# upstream  https://github.com/stelladullam/stelladullam.git (push)
+# upstream  https://github.com/StellAdullam/StellAdullam.git (fetch)
+# upstream  https://github.com/StellAdullam/StellAdullam.git (push)
 ```
 
 ### 4. Install dependencies
@@ -89,7 +89,7 @@ bun run install:all
 
 ## Keeping Your Fork Up to Date
 
-The `develop` branch of the main repository moves continuously. If your fork falls behind, you will encounter merge conflicts and your pull request will be harder to review. **Keep your fork synchronized before starting any new work and before opening a pull request.**
+The `main` branch of the main repository moves continuously. If your fork falls behind, you will encounter merge conflicts and your pull request will be harder to review. **Keep your fork synchronized before starting any new work and before opening a pull request.**
 
 ### Syncing your local fork with upstream
 
@@ -97,24 +97,24 @@ The `develop` branch of the main repository moves continuously. If your fork fal
 # Fetch all changes from the original repository
 git fetch upstream
 
-# Switch to your local develop branch
-git checkout develop
+# Switch to your local main branch
+git checkout main
 
-# Merge upstream changes into your local develop
-git merge upstream/develop
+# Merge upstream changes into your local main
+git merge upstream/main
 
-# Push the updated develop branch to your fork on GitHub
-git push origin develop
+# Push the updated main branch to your fork on GitHub
+git push origin main
 ```
 
 ### Rebasing your feature branch
 
-If you have been working on a branch while `upstream/develop` has moved forward, rebase your branch on top of the latest develop rather than merging. This keeps the commit history clean.
+If you have been working on a branch while `upstream/main` has moved forward, rebase your branch on top of the latest main rather than merging. This keeps the commit history clean.
 
 ```bash
-# Update your local develop (as above), then:
+# Update your local main (as above), then:
 git checkout feature/my-feature
-git rebase develop
+git rebase main
 ```
 
 Resolve any conflicts that arise during the rebase, then force-push your feature branch to your fork:
@@ -131,14 +131,9 @@ git push origin feature/my-feature --force-with-lease
 
 ## Branching Strategy
 
-The main repository has two long-lived branches:
+The main repository has one long-lived branch, `main`. It is protected, always deployable, and every pull request targets it. Vercel deploys the frontends from `main`.
 
-| Branch    | Purpose                                                       |
-| --------- | ------------------------------------------------------------- |
-| `develop` | Integration branch. All pull requests target this branch.     |
-| `main`    | Production-ready releases only. Never target `main` directly. |
-
-When working in your fork, create a short-lived feature branch from `develop` for every piece of work. Name your branch using the following convention:
+When working in your fork, create a short-lived feature branch from `main` for every piece of work. Name your branch using the following convention:
 
 ```
 <type>/<short-description>
@@ -419,7 +414,7 @@ Do not ask maintainers to merge a pull request with failing workflows. If a work
 
 ### Before you open it
 
-- [ ] Your branch is rebased on the latest `upstream/develop`.
+- [ ] Your branch is rebased on the latest `upstream/main`.
 - [ ] All five CI workflows pass locally (lint, typecheck, tests, build).
 - [ ] Your commits are atomic and follow the Conventional Commits format.
 - [ ] Your changes are limited to what the issue requested - no bonus features, no unrelated cleanup.
@@ -427,7 +422,7 @@ Do not ask maintainers to merge a pull request with failing workflows. If a work
 
 ### Target branch
 
-All pull requests must target `stelladullam/stelladullam:develop`. Never open a pull request targeting `main`.
+All pull requests must target `StellAdullam/StellAdullam:main`.
 
 ### Pull request title
 
@@ -464,8 +459,8 @@ Use this checklist in your pull request description. Every item must be checked 
 
 #### Workflow & Process
 
-- [ ] This PR targets `develop`, not `main`
-- [ ] My fork is up to date with `upstream/develop`
+- [ ] This PR targets `main`
+- [ ] My fork is up to date with `upstream/main`
 - [ ] This PR is linked to an open issue (`Closes #` or `Refs #`)
 - [ ] I have not implemented anything beyond what the issue requested
 
@@ -529,7 +524,7 @@ Once you open a pull request:
 
 - Be specific in your replies. If you agree with a comment and made the change, say what you changed. If you disagree, explain your reasoning - disagreements are valuable and maintainers are open to reconsidering.
 - Do not add "fixup" commits that only exist to address review comments. Either incorporate the fix into the original commit using an interactive rebase, or add a clean new atomic commit if the fix represents a meaningful addition.
-- Keep your pull request updated with `upstream/develop` throughout the review process. If the branch falls too far behind, reviewers may ask you to rebase before continuing.
+- Keep your pull request updated with `upstream/main` throughout the review process. If the branch falls too far behind, reviewers may ask you to rebase before continuing.
 
 ### Draft pull requests
 
@@ -546,7 +541,7 @@ Cleanup that is deferred to a follow-up PR often never happens. Write the correc
 Every CI failure that could have been caught locally wastes a review cycle. Run `bun run typecheck`, `bun run lint`, `bun run test`, and `bun run build` before every push.
 
 **Not keeping the fork up to date.**
-A fork that is weeks or months behind `upstream/develop` will produce PRs full of merge conflicts and logic conflicts with other merged work. Sync before you start, sync before you submit.
+A fork that is weeks or months behind `upstream/main` will produce PRs full of merge conflicts and logic conflicts with other merged work. Sync before you start, sync before you submit.
 
 **Bundling multiple concerns into one PR.**
 A PR that fixes a bug, adds a feature, and refactors a service is three PRs. Reviewers cannot give meaningful feedback on one concern without understanding its interaction with the others. Keep PRs focused.
@@ -564,6 +559,6 @@ If you accidentally commit a secret, do not attempt to rewrite history yourself 
 
 ## Questions
 
-If you have questions about any part of this process, open a [GitHub Discussion](https://github.com/stelladullam/stelladullam/discussions) or comment on the relevant issue. Do not open a pull request to ask a question.
+If you have questions about any part of this process, open a [GitHub Discussion](https://github.com/StellAdullam/StellAdullam/discussions) or comment on the relevant issue. Do not open a pull request to ask a question.
 
 We are committed to making this a welcoming and productive contribution experience. When in doubt, ask.

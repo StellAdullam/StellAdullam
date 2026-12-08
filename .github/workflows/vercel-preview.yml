@@ -1,13 +1,13 @@
 name: WebApp – Preview CI Checks
 
-# Runs quality checks on pull requests targeting develop.
+# Runs quality checks on pull requests targeting main.
 # Vercel preview deployments are handled automatically by the Vercel GitHub
 # integration — no CLI steps needed here.
 
 on:
   pull_request:
     branches:
-      - develop
+      - main
     paths:
       - "apps/webapp/**"
       - ".github/workflows/vercel-preview.yml"

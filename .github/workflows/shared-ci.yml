@@ -2,18 +2,18 @@ name: Shared Library - Quality and Security CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - "apps/shared/**"
       - ".github/workflows/shared-ci.yml"
   pull_request:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - "apps/shared/**"
       - ".github/workflows/shared-ci.yml"
 
 env:
-  NODE_VERSION: "20"
+  NODE_VERSION: "22"
   BUN_VERSION: "latest"
 
 jobs:

@@ -8,6 +8,7 @@ globalThis.window = dom.window as any;
 globalThis.document = dom.window.document as any;
 globalThis.navigator = dom.window.navigator as any;
 globalThis.HTMLElement = dom.window.HTMLElement as any;
+globalThis.SVGElement = dom.window.SVGElement as any;
 globalThis.MutationObserver = dom.window.MutationObserver as any;
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
