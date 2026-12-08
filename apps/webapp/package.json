@@ -14,7 +14,7 @@
     "clean": "rm -rf .next"
   },
   "dependencies": {
-    "@creit.tech/stellar-wallets-kit": "^1.9.5",
+    "@creit.tech/stellar-wallets-kit": "^2.8.0",
     "@ethersproject/web": "5.8.0",
     "@hookform/resolvers": "^3.10.0",
     "@pollar/core": "^0.8.0",
