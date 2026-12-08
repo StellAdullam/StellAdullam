@@ -129,9 +129,41 @@ impl PoolStorage {
 
     /// Add to pool reserves
     pub fn add_reserves(env: &Env, pool_id: &String, amount: i128) {
+        if amount <= 0 {
+            return;
+        }
         let current = Self::get_reserves(env, pool_id);
+        let updated = current.checked_add(amount).expect("Pool reserves overflow");
         let key = LendingKey::PoolReserves(pool_id.clone());
-        env.storage().persistent().set(&key, &(current + amount));
+        env.storage().persistent().set(&key, &updated);
+        env.storage().persistent().extend_ttl(
+            &key,
+            lending_bump::PERSISTENT_BUMP,
+            lending_bump::PERSISTENT_BUMP,
+        );
+    }
+
+    /// Absorb bad-debt deficit from the pool's socialized insurance reserve.
+    ///
+    /// Draws up to `deficit` from `PoolReserves` (never dropping below zero) and returns
+    /// `(absorbed, remaining_uncovered)`. Strictly intended for internal protocol
+    /// liquidation paths — not exposed as a public contract entry point.
+    pub fn absorb_deficit(env: &Env, pool_id: &String, deficit: i128) -> (i128, i128) {
+        if deficit <= 0 {
+            return (0, 0);
+        }
+        let current = Self::get_reserves(env, pool_id);
+        let absorbed = current.min(deficit);
+        let remaining_reserves = current - absorbed;
+        let remaining_deficit = deficit - absorbed;
+        let key = LendingKey::PoolReserves(pool_id.clone());
+        env.storage().persistent().set(&key, &remaining_reserves);
+        env.storage().persistent().extend_ttl(
+            &key,
+            lending_bump::PERSISTENT_BUMP,
+            lending_bump::PERSISTENT_BUMP,
+        );
+        (absorbed, remaining_deficit)
     }
 
     /// Calculate utilization rate
