@@ -361,3 +361,16 @@
     animation: none;
   }
 }
+
+/* WCAG Keyboard Focus Indicator for 20x20 Parcel Grid */
+.city-tile.tile-focused {
+  outline: 2px solid #facc15;
+  outline-offset: -2px;
+  z-index: 3;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.75);
+}
+
+.city-grid:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
