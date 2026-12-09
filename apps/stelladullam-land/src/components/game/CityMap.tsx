@@ -21,6 +21,15 @@ import {
   getGridCoords,
 } from "../../lib/mockProperties";
 import { useMapEvents } from "../../hooks/useMapEvents";
+import {
+  GRID_SIZE,
+  classifyGridKey,
+  stepGridCoord,
+  coordToIndex,
+  indexToCoord,
+  formatParcelAnnouncement,
+} from "../../lib/gridKeyboardNav";
+import { GridAccessibilityOverlay } from "./GridAccessibilityOverlay";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -96,6 +105,7 @@ export function CityMap() {
     generateMockGrid(),
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [hoveredProperty, setHoveredProperty] = useState<GameProperty | null>(
     null,
   );
@@ -149,6 +159,57 @@ export function CityMap() {
       setHoveredProperty(null);
     }, 100);
   }, []);
+
+  const focusedCoord = useMemo(
+    () => (focusedIndex !== null ? indexToCoord(focusedIndex, GRID_SIZE) : null),
+    [focusedIndex],
+  );
+
+  const focusedProperty = useMemo(
+    () => (focusedIndex !== null ? (properties[focusedIndex] ?? null) : null),
+    [focusedIndex, properties],
+  );
+
+  const liveAnnouncement = useMemo(
+    () =>
+      focusedCoord
+        ? formatParcelAnnouncement(focusedProperty, focusedCoord)
+        : "",
+    [focusedCoord, focusedProperty],
+  );
+
+  const handleGridKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const action = classifyGridKey(e.key);
+      if (!action) return;
+      e.preventDefault();
+
+      if (action === "dismiss") {
+        if (selectedId) {
+          setSelectedId(null);
+        } else {
+          setFocusedIndex(null);
+        }
+        return;
+      }
+
+      const currentIdx = focusedIndex ?? 0;
+      if (action === "move") {
+        const cur = indexToCoord(currentIdx, GRID_SIZE);
+        const next = stepGridCoord(cur.row, cur.col, e.key, GRID_SIZE);
+        setFocusedIndex(coordToIndex(next.row, next.col, GRID_SIZE));
+        return;
+      }
+
+      if (action === "activate") {
+        const prop = properties[currentIdx];
+        if (prop) {
+          setSelectedId(prop.id);
+        }
+      }
+    },
+    [focusedIndex, properties, selectedId],
+  );
 
   // ── Derived ──────────────────────────────────────────────────────────────
   const selectedProperty = useMemo(
@@ -286,13 +347,21 @@ export function CityMap() {
         <div
           ref={gridRef}
           className="city-grid"
+          tabIndex={0}
           onClick={handleGridClick}
+          onKeyDown={handleGridKeyDown}
+          onFocus={() => {
+            if (focusedIndex === null) setFocusedIndex(0);
+          }}
           onMouseMove={handleGridMouseMove}
           onMouseLeave={handleGridMouseLeave}
           role="grid"
           aria-label="StellAdullam City property grid"
+          aria-activedescendant={
+            focusedProperty ? `city-tile-${focusedProperty.id}` : undefined
+          }
         >
-          {properties.map((prop) => {
+          {properties.map((prop, idx) => {
             const { row, col } = getGridCoords(prop.id);
             const bgColor = addressToHSL(prop.owner);
             const glowColor = addressToGlow(prop.owner);
@@ -311,13 +380,15 @@ export function CityMap() {
             }
             const tooltip = tooltipLines.join("\n");
 
-            const tileClasses = ["city-tile", isSelected && "tile-selected"]
+            const isFocused = idx === focusedIndex;
+            const tileClasses = ["city-tile", isSelected && "tile-selected", isFocused && "tile-focused"]
               .filter(Boolean)
               .join(" ");
 
             return (
               <div
                 key={prop.id}
+                id={`city-tile-${prop.id}`}
                 data-property-id={prop.id}
                 data-tooltip={tooltip}
                 className={tileClasses}
@@ -354,6 +425,11 @@ export function CityMap() {
           })}
         </div>
       </div>
+
+      <GridAccessibilityOverlay
+        announcement={liveAnnouncement}
+        focusedCoord={focusedCoord}
+      />
 
       {/* ── Property Hover Card Tooltip ──────────────────────────────────── */}
       <PropertyTooltip
