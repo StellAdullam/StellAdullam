@@ -12,6 +12,7 @@ import {
 } from "@/schemas/forms";
 import { lendingApi } from "@/services/api";
 import { formatCurrency } from "@/lib/utils";
+import { TrustlineStatusBadge } from "./TrustlineStatusBadge";
 
 export type PoolAction = "supply" | "borrow" | "withdraw" | "repay";
 
@@ -198,6 +199,8 @@ export function PoolActionModal({
                   <div className="rounded-lg border border-[#ff3e00]/30 bg-[#ff3e00]/10 p-4 text-sm text-neutral-200">
                     Connect your wallet before submitting this action.
                   </div>
+                ) : (action === "borrow" || action === "supply") ? (
+                  <TrustlineStatusBadge accountAddress={userAddress} />
                 ) : null}
 
                 <div
