@@ -21,6 +21,8 @@ import {
   getGridCoords,
 } from "../../lib/mockProperties";
 import { useMapEvents } from "../../hooks/useMapEvents";
+import { PerformanceStatsHud } from "./PerformanceStatsHud";
+import { WebGLGridBatcher } from "../../lib/webglGridBatcher";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -96,6 +98,26 @@ export function CityMap() {
     generateMockGrid(),
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const gridBatcherRef = useRef<WebGLGridBatcher | null>(null);
+  const batchDrawCalls = useMemo(() => {
+    if (!gridBatcherRef.current) {
+      gridBatcherRef.current = new WebGLGridBatcher(400);
+    }
+    const tileStates = properties.map((p) => {
+      const { row, col } = getGridCoords(p.id);
+      return {
+        id: p.id,
+        row,
+        col,
+        districtId: Math.floor(row / 5) * 4 + Math.floor(col / 5),
+        owner: p.owner ?? null,
+        buildingLevel: p.buildingLevel,
+        isSelected: p.id === selectedId,
+        isListed: Boolean(p.isListed),
+      };
+    });
+    return gridBatcherRef.current.renderFrame(tileStates).drawCalls;
+  }, [properties, selectedId]);
   const [hoveredProperty, setHoveredProperty] = useState<GameProperty | null>(
     null,
   );
@@ -375,6 +397,8 @@ export function CityMap() {
           />
         )}
       </AnimatePresence>
+    
+      <PerformanceStatsHud totalEntities={400} drawCalls={batchDrawCalls} />
     </div>
   );
 }
