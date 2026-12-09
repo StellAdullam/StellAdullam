@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { AlertCircle, AlertTriangle, ShieldCheck, Zap } from "lucide-react";
 import { Button } from "@/components/ui";
+import { useLendingActions } from "@/hooks/useLendingActions";
+import { GasFeePreviewPill } from "./GasFeePreviewPill";
 
 export interface LendingBorrowSliderProps {
   collateralValueUsd: number;
@@ -10,6 +12,10 @@ export interface LendingBorrowSliderProps {
   liquidationThresholdPercent?: number; // e.g. 80
   initialBorrowUsd?: number;
   onBorrowChange?: (borrowAmountUsd: number) => void;
+  /** Optional connected account XLM balance for fee coverage warnings */
+  accountXlmBalance?: number | null;
+  /** Optional unsigned Soroban transaction XDR to simulate via RPC */
+  borrowTxXdr?: string | null;
 }
 
 export function LendingBorrowSlider({
@@ -18,6 +24,8 @@ export function LendingBorrowSlider({
   liquidationThresholdPercent = 80,
   initialBorrowUsd = 0,
   onBorrowChange,
+  accountXlmBalance = null,
+  borrowTxXdr = null,
 }: LendingBorrowSliderProps) {
   const maxBorrow = (collateralValueUsd * maxLtvPercent) / 100;
   const safeBorrow = (collateralValueUsd * (maxLtvPercent * 0.75)) / 100;
@@ -25,6 +33,12 @@ export function LendingBorrowSlider({
   const [borrowAmount, setBorrowAmount] = useState<number>(
     Math.min(initialBorrowUsd, maxBorrow),
   );
+
+  const { simulation, isSimulating, simulationError, runSimulation } =
+    useLendingActions({
+      borrowAmountUsd: borrowAmount,
+      txXdr: borrowTxXdr,
+    });
 
   const handleSliderChange = (val: number) => {
     setBorrowAmount(val);
@@ -129,6 +143,15 @@ export function LendingBorrowSlider({
           </Button>
         ))}
       </div>
+
+      {/* Transaction Simulation Gas & Resource Preview */}
+      <GasFeePreviewPill
+        simulation={simulation}
+        isSimulating={isSimulating}
+        error={simulationError}
+        accountXlmBalance={accountXlmBalance}
+        onRetry={runSimulation}
+      />
 
       {/* Risk Metrics Card */}
       <div
